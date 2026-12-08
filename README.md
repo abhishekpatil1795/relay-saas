@@ -120,4 +120,3 @@ Use feature branches and pull requests. Run `npm run check` and `npm run build`.
 ## License
 
 MIT. See [LICENSE](LICENSE). Vendored hosting integration code retains its own included license notices.
-
