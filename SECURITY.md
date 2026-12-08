@@ -1,11 +1,7 @@
-# Security model
+# Security
 
-- Authentication is delegated to the managed hosting gateway. The default Worker trusts that gateway's identity headers and must not be exposed independently. The standalone Cloudflare workflow enables mandatory signature-verified Access JWTs and strips caller-supplied identity headers.
-- All workspace reads and writes check the authenticated stable user ID against membership. Owners manage invitations/removals and monitoring; editors mutate tasks; viewers read only.
-- Mutations require same-origin Origin and JSON. No permissive CORS policy is installed. Strict schemas reject unexpected fields, bound SQL prevents value injection, and React escapes text rendering.
-- Concurrent edits require a matching integer version. Mutations and audit records use atomic batches.
-- Invitation codes contain two random UUIDs, expire after 24 hours, are single use, and are stored only as SHA-256 digests. Share codes privately; there is no automatic invitation email.
-- A durable per-user minute bucket limits writes. Body reads stop after 16 KB. Invalid and unauthorized requests never expose stack traces.
-- Runtime data, tokens, private environment files, and dependencies are ignored by Git and Docker build context. The local gateway's test identity is intentionally confined to loopback.
+Passwords are salted and hashed with scrypt. Session cookies use HttpOnly, SameSite=Lax, and Secure on HTTPS. Session tokens and invitation codes are stored as digests. Sessions expire after seven days and are revoked on sign-out. Rate limits apply to authentication and write endpoints. Authentication does not rely on client identity headers.
 
-Report a vulnerability privately to the repository owner using GitHub's private reporting mechanism if enabled. Do not post tokens, personal data, or exploitable private deployment details in public issues. No security audit, penetration test, or regulatory certification is claimed.
+Workspace membership checks control every project read and mutation. Owners issue invitations and view request metrics. Editors can change tasks, and viewers have read access. Task mutations use parameterized SQL, strict input schemas, same-origin enforcement, an input size limit, and version checks.
+
+The current account flow has no email verification, password recovery, or MFA. Workspace invitations transfer access to whoever redeems the code first, so share a code privately. Report security issues privately through the repository's security reporting when available.

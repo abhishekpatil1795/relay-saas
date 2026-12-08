@@ -1,18 +1,18 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-COPY scripts/install-ci.mjs scripts/execution-profile.mjs scripts/tool-environment.mjs ./scripts/
+COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run check && npm run build && node scripts/configure-migrations.mjs
+RUN npm run build
 
-FROM node:24-bookworm-slim AS runtime
-ENV NODE_ENV=production WRANGLER_SEND_METRICS=false CLOUDFLARE_CF_FETCH_ENABLED=false
+FROM node:24-bookworm-slim
+ENV NODE_ENV=production PORT=3000
 WORKDIR /app
-COPY --from=build --chown=node:node /app /app
-RUN mkdir -p /app/.wrangler/state /app/.sites-runtime && chown -R node:node /app
+COPY package*.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY --from=build /app/dist ./dist
+COPY server ./server
 USER node
-EXPOSE 8787
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s CMD node -e "fetch('http://127.0.0.1:8787/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-# Local Worker emulation, not an Internet-facing production identity boundary.
-CMD ["sh", "-c", "npm run db:migrate:local && node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 0.0.0.0 --port 8787 --inspector-port 0"]
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s CMD node -e "fetch('http://127.0.0.1:' + process.env.PORT + '/api/v1/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+CMD ["node", "server/index.mjs"]

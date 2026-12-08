@@ -1,4 +1,4 @@
-name: CI and container delivery
+name: Verify and publish container
 on:
   push:
     branches: [main]
@@ -7,12 +7,23 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: relay-ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: relay
+          POSTGRES_USER: relay
+          POSTGRES_PASSWORD: relay
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U relay -d relay" --health-interval 3s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://relay:relay@localhost:5432/relay
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,34 +31,26 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run check
+      - run: npm test
       - run: npm run build
-      - run: node scripts/configure-migrations.mjs
-      - run: npm run db:migrate:local
-      - name: Production Worker smoke test
-        shell: bash
+      - name: Production HTTP smoke test
+        env:
+          DATABASE_URL: postgresql://relay:relay@localhost:5432/relay
         run: |
-          npm start -- --port 8787 > /tmp/relay.log 2>&1 &
-          PID=$!
-          trap 'kill $PID || true' EXIT
-          for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:8787/api/v1/health; then break; fi
-            sleep 2
+          npm start > /tmp/relay.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for attempt in {1..25}; do
+            if curl -fsS http://localhost:3000/api/v1/health; then break; fi
+            sleep 1
           done
-          curl --fail --silent http://127.0.0.1:8787/api/v1/health
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/workspaces)" = "401"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: relay-worker-${{ github.sha }}
-          path: |
-            dist/
-            drizzle/
-          include-hidden-files: true
-          retention-days: 14
+          curl -fsS http://localhost:3000/api/v1/health
+          curl -fsS http://localhost:3000/docs | grep -q 'Relay'
+          curl -fsS http://localhost:3000/openapi.json | grep -q '"openapi"'
   container:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     permissions:
       contents: read
       packages: write
@@ -63,7 +66,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
           tags: |
             ghcr.io/abhishekpatil1795/relay-saas:${{ github.sha }}
             ghcr.io/abhishekpatil1795/relay-saas:latest

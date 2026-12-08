@@ -1,35 +1,19 @@
 # Deployment
 
-## Managed production deployment
+## Provision the free services
 
-The initial release uses Sites on Cloudflare Workers with D1. `.openai/hosting.json` declares the project identity and `DB` binding. Publication synchronizes source, packages the matching build, applies pending schema migrations, and uploads the Worker. The native deployment result is the authority for publication success.
+1. Open [Neon](https://console.neon.tech/) and choose the Free plan. Create a project named `relay`, ideally in Singapore if offered, and copy its pooled connection string from **Connect**. Keep TLS enabled with Neon's supplied connection parameters. In PostgreSQL terms this is the application's database owner, used to apply schema migrations at startup.
+2. Open [Render](https://dashboard.render.com/), choose **New → Blueprint**, connect `abhishekpatil1795/relay-saas`, and select `main`. Use the included `render.yaml`. It configures a single Docker web service with `plan: free`.
+3. Enter the Neon connection string for `DATABASE_URL` directly in the Render dashboard. Keep it out of source control, screenshots, and chat. Confirm the resource summary includes only the Free web service.
+4. Wait for the deploy status to become **Live**. Copy the exact assigned HTTPS URL from the service overview. Render provides `RENDER_EXTERNAL_URL` automatically. If using a custom domain, set `APP_ORIGIN` to its canonical HTTPS origin.
 
-Site URL: https://relay-workspace-dec08.resplendenthoney5.chatgpt.site
+## Verify the deployed release
 
-The Site remains private to its owner. Application invitations do not broaden the Site audience. Grant Site access separately when bringing teammates in. Hosted sign-in and sign-out belong to the platform; no local mock credentials are shipped as hosted authentication.
+- Open the Render URL in a normal external browser. The landing page and API docs are public, and workspace data requires an app account.
+- Open `/api/v1/health` and confirm PostgreSQL reports connected.
+- Register a temporary test user, create a project, add a task, refresh, and verify it persists.
+- Open a second window with the same account, then edit the task and check that the second window updates.
+- In the project’s Monitoring screen, verify successful requests are listed.
+- Confirm the GitHub check and the deployed commit match.
 
-## GitHub Actions
-
-`ci.yml` runs on main pushes and pull requests: locked dependency install, TypeScript, behavioral tests, production build, local migrations, readiness and unauthorized-access smoke checks, and an uploaded Worker artifact. After verification it builds a Docker image; main pushes deliver immutable commit-tagged and `latest` images to `ghcr.io/abhishekpatil1795/relay-saas`. It uses GitHub's scoped job token, with package write permissions only on that job.
-
-## Optional deployment to your own Cloudflare account
-
-This path is independent of the managed Site. It is disabled until configured, so a new clone cannot accidentally deploy into an unspecified account.
-
-1. Create a D1 database named `relay` and note its database UUID.
-2. Configure a Cloudflare Access application for the intended Worker/custom domain. Require approved identities and obtain the application audience tag. Confirm the Access policy before inviting users.
-3. Create a scoped Cloudflare API token with Worker deployment and D1 migration permissions for that account.
-4. In the GitHub `production` environment, configure secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-5. Configure repository/environment variables `CLOUDFLARE_DATABASE_ID`, `ACCESS_ISSUER` (e.g. `https://your-team.cloudflareaccess.com`), and `ACCESS_AUDIENCE`.
-6. Set repository variable `CLOUDFLARE_DEPLOY_ENABLED=true`. Add an environment approval gate if your release policy needs it.
-7. Run “Deploy to your Cloudflare account”, or let it run after successful main-branch CI.
-
-The deploy workflow checks out the verified commit, runs checks and build again, applies migrations, and deploys. `prepare-cloudflare.mjs` enables mandatory JWT validation. An unauthenticated request receives 401 even when it reaches the Worker directly. Never remove that validation to work around an Access configuration failure.
-
-## Database migrations
-
-Edit `db/schema.ts`, then run `npm run db:generate`. Review generated SQL and commit both migration SQL and metadata. Use additive changes first. Local builds need `node scripts/configure-migrations.mjs` before `npm run db:migrate:local`; Wrangler tracks already-applied migrations. Managed publication applies the Drizzle migration history through the hosting integration.
-
-## Local containers
-
-`docker compose up --build -d` creates the compiled Worker container and a loopback-bound Nginx gateway with an explicit local test identity. The database volume survives restarts. This is for development and demonstration. Use the authenticated cloud deployment for production; do not bind the test gateway to a public interface.
+The [Render free-service limits](https://render.com/docs/free) include idle spin-down. Neon can also suspend idle compute. A first request after a quiet period can therefore take longer. Keep the service and database on the Free plans for this project.

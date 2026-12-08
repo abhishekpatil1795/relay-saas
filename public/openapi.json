@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Relay REST API",
-    "version": "1.0.0",
-    "description": "Same-origin authenticated session API. The hosting gateway owns authentication. Mutations require a matching Origin and JSON; 16 KB body limit; 60 writes/user/minute. Workspace membership is checked separately."
+    "version": "2.0.0",
+    "description": "Authenticated REST API. Relay accounts use a first-party session cookie. Mutations require a matching Origin; JSON bodies are limited to 16 KB."
   },
   "servers": [
     {
@@ -12,7 +12,7 @@
   ],
   "security": [
     {
-      "managedSession": []
+      "relaySession": []
     }
   ],
   "paths": {
@@ -131,8 +131,12 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Database unavailable"
           }
-        }
+        },
+        "security": []
       }
     },
     "/workspaces": {
@@ -1814,11 +1818,10 @@
   },
   "components": {
     "securitySchemes": {
-      "managedSession": {
+      "relaySession": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "platform-managed-session",
-        "description": "Conceptual session credential: the real cookie name and lifecycle belong to the hosting platform. Sign in through the app; do not manually set this example cookie."
+        "name": "relay_session"
       }
     },
     "schemas": {
