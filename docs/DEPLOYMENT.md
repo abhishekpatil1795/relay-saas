@@ -9,6 +9,10 @@
 
 ## Verify the deployed release
 
+On hosts other than Render, set `APP_ORIGIN` to the canonical public origin and `TRUST_PROXY_HOPS` to the verified number of forwarding hops. Leave the hop count at zero for direct deployments. The edge must replace untrusted forwarding headers. The [local demo](../README.md#run-locally) is the runnable release option.
+
+For immediate live notifications, set `EVENT_DATABASE_URL` to a direct PostgreSQL connection string. A transaction-pooled connection cannot hold a persistent `LISTEN` session. Relay can also run using the timed fallback without that variable.
+
 - Open the Render URL in a normal external browser. The landing page and API docs are public, and workspace data requires an app account.
 - Open `/api/v1/health` and confirm PostgreSQL reports connected.
 - Register a temporary test user, create a project, add a task, refresh, and verify it persists.
