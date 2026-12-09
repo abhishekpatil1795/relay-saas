@@ -1,5 +1,7 @@
 # Deployment
 
+The [public Relay deployment](https://relay-saas-h86y.onrender.com/) runs on Render Free with Neon PostgreSQL. On December 9, 2026, the homepage, API documentation, and database health endpoint returned HTTP 200. The OpenAPI endpoint reported version 2.1.0. [Render deploy](https://dashboard.render.com/web/srv-dcco7i8n74is7386ibc0/deploys/dep-dcco7ion74is7386icb0) · [GitHub checks](https://github.com/abhishekpatil1795/relay-saas/actions/runs/48349609856)
+
 ## Provision the free services
 
 1. Open [Neon](https://console.neon.tech/) and choose the Free plan. Create a project named `relay`, ideally in Singapore if offered, and copy its pooled connection string from **Connect**. Keep TLS enabled with Neon's supplied connection parameters. In PostgreSQL terms this is the application's database owner, used to apply schema migrations at startup.

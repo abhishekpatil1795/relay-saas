@@ -4,6 +4,10 @@ Relay helps small teams resume work after a handoff. Each member sees changes si
 
 [![CI](https://github.com/abhishekpatil1795/relay-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/abhishekpatil1795/relay-saas/actions/workflows/ci.yml)
 
+[Open the live demo](https://relay-saas-h86y.onrender.com/) · [API docs](https://relay-saas-h86y.onrender.com/docs) · [Download the v2.1.0 source](https://github.com/abhishekpatil1795/relay-saas/archive/refs/tags/v2.1.0.zip)
+
+The Render Free service may take about a minute to wake up after idle time.
+
 ## Run locally
 
 For a persistent local demo with Node.js 24:
