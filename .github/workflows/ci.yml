@@ -1,7 +1,7 @@
 name: Verify and publish container
 on:
   push:
-    branches: [main]
+    branches: [main, contest-readiness]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -31,8 +31,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=high
       - run: npm test
+      - run: npm run test:unit
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
       - name: Production HTTP smoke test
         env:
           DATABASE_URL: postgresql://relay:relay@localhost:5432/relay

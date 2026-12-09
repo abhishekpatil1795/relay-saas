@@ -1,10 +1,22 @@
 # Relay
 
-Relay is a team project workspace with a live task board, project roles, invitations, activity history, and an owner dashboard for API metrics. The frontend is React and TypeScript, the application server is Express, and PostgreSQL stores account and project data.
+Relay helps small teams resume work after a handoff. Each member sees changes since their last review and can focus on assigned or overdue work. See the [problem and alternatives](docs/UNDERSTAND.md).
 
 [![CI](https://github.com/abhishekpatil1795/relay-saas/actions/workflows/ci.yml/badge.svg)](https://github.com/abhishekpatil1795/relay-saas/actions/workflows/ci.yml)
 
 ## Run locally
+
+For a persistent local demo with Node.js 24:
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+Open [http://localhost:3400](http://localhost:3400). The demo stores data in the local `.relay-demo/` directory.
+
+To run the PostgreSQL and application containers:
 
 ```sh
 docker compose up --build
@@ -38,10 +50,11 @@ Create a PostgreSQL project on Neon’s Free plan. In Render, deploy this reposi
 | Monitoring | Readiness endpoint, request counts, server errors, p95 handler latency |
 | Delivery | GitHub Actions with PostgreSQL integration tests, production smoke checks, Docker image delivery, and Render deployment |
 
-Read the [engineering lifecycle](docs/LIFECYCLE.md), [operations guide](docs/OPERATIONS.md), and [OpenAPI contract](public/openapi.json). API documentation is served at `/docs`.
+Read the [engineering lifecycle](docs/LIFECYCLE.md), [operations guide](docs/OPERATIONS.md), [Codex Evidence Pack](docs/CODEX-EVIDENCE.md), and [OpenAPI contract](public/openapi.json). API documentation is served at `/docs`.
+See [script access](docs/SCRIPTING.md) for workspace-scoped bearer tokens.
 
 ## Scope
 
-This release supports a small-team demo on the free tiers. Render Free can sleep between visits, and Neon Free has compute and storage limits. Account registration and sign-in use an email identifier. Email verification and self-service password reset are outside the current release.
+This release supports a small-team demo on the free tiers. Render Free can sleep between visits, and Neon Free has compute and storage limits. Verification and password recovery require a configured mail sender. The local demo uses unverified email identifiers.
 
 MIT licensed. See [LICENSE](LICENSE).

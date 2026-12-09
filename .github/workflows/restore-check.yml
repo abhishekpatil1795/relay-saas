@@ -1,0 +1,39 @@
+name: PostgreSQL backup and restore drill
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 3 * * 1'
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Start disposable PostgreSQL 17
+        run: |
+          docker run -d --name relay-restore -p 5432:5432 -e POSTGRES_PASSWORD=relay -e POSTGRES_DB=relay postgres:17-alpine
+          for attempt in {1..20}; do
+            if docker exec relay-restore pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Exercise migrations and write a restore marker
+        env:
+          TEST_DATABASE_URL: postgres://postgres:relay@localhost:5432/relay
+        run: |
+          npm test
+          docker exec relay-restore psql -U postgres -d relay -v ON_ERROR_STOP=1 -c "CREATE TABLE restore_probe(marker text); INSERT INTO restore_probe VALUES ('relay-restore-v1');"
+      - name: Restore the dump into a second database
+        run: |
+          docker exec relay-restore pg_dump -U postgres --format=custom relay > relay.dump
+          docker exec relay-restore createdb -U postgres relay_verify
+          docker exec -i relay-restore pg_restore -U postgres --exit-on-error -d relay_verify < relay.dump
+          test "$(docker exec relay-restore psql -U postgres -d relay_verify -Atc 'SELECT marker FROM restore_probe')" = relay-restore-v1
+          test "$(docker exec relay-restore psql -U postgres -d relay_verify -Atc 'SELECT count(*) FROM tasks')" -gt 0

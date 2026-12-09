@@ -1,10 +1,14 @@
 # Engineering lifecycle
 
-## Requirements
+## Understand
+
+See the [handoff problem and alternatives](UNDERSTAND.md).
+
+## Plan
 
 An owner can create a project, invite collaborators, and inspect monitoring. An editor can create and update tasks. A viewer can follow work without changing it. Separate projects keep data isolated even when someone knows an ID. Concurrent edits report a version conflict.
 
-## Architecture
+## Build
 
 ```mermaid
 flowchart LR
@@ -20,11 +24,27 @@ flowchart LR
 
 A user has memberships in multiple workspaces. A membership carries the role. Tasks and invitations are scoped to their workspace. Invitations store a digest and are consumed inside the joining transaction. Task edits and audit entries commit together. The event stream reads those events and clients reconcile by fetching the current board.
 
-## Verification and delivery
+## Test
 
 GitHub Actions starts PostgreSQL 17, runs integration tests and the production build, then smoke-tests the real server. A second job builds a Docker image and publishes it to GitHub Container Registry on pushes to main. Once the Render Blueprint is connected, Render deploys after the checks pass. Each web process applies outstanding migrations under a PostgreSQL transaction lock before opening its HTTP port.
 
-The integration suite covers sign-in, secure cookies, session rotation, same-origin writes, workspace isolation, invitation redemption, task-version conflicts, event streaming, telemetry, and session invalidation. Local testing can use an embedded PostgreSQL engine. Cloud verification uses the procedure in [DEPLOYMENT.md](DEPLOYMENT.md).
+The integration suite covers authentication, session rotation, same-origin writes, workspace isolation, invitation redemption, patch preservation, limits, handoff checkpoints, comments, exports, event replay, and telemetry. Chromium covers live updates across tabs and review acknowledgement across reloads.
+
+## Review
+
+The task contract separates creation defaults from partial updates. Workspace caps serialize concurrent inserts, member data omits email addresses, and invitation links bind access to the intended account.
+
+## Deploy
+
+Run the embedded local release or deploy the Docker image. Cloud verification uses [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Monitor
+
+Readiness checks PostgreSQL. Workspace metrics are available to owners, and error logs correlate through request IDs. See [OPERATIONS.md](OPERATIONS.md).
+
+## Automate
+
+GitHub Actions audits dependencies and runs tests. Dependabot proposes updates. A scheduled job restores a synthetic backup into a second database and verifies the restored rows.
 
 ## Demonstration
 
