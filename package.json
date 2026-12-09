@@ -28,7 +28,7 @@
     "@playwright/test": "^1.65.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^5",
+    "@vitejs/plugin-react": "^6",
     "lucide-react": "^0.577.0",
     "react": "^19",
     "react-dom": "^19",
