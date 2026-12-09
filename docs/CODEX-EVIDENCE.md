@@ -72,3 +72,7 @@ The contest-readiness iteration used `gpt-6.2-sol`. The session does not expose 
 3. Add a viewer and show that the viewer can follow work but cannot mutate it.
 4. Trigger Monitoring, API docs, `/ready`, and the GitHub Actions run.
 5. Explain the Neon connection, Render health check, migration lock, and rollback path.
+
+## Traceability
+
+The [lifecycle commits in the contest pull request](https://github.com/abhishekpatil1795/relay-saas/pull/1/commits) show the eight stages. [Decision records](decisions/README.md) link each stage to a commit and the tradeoff it captured. [Load results](LOAD-TEST.md) cover a local readiness smoke.

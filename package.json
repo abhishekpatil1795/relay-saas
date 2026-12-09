@@ -12,12 +12,14 @@
     "start": "node server/index.mjs",
     "demo": "node server/demo.mjs",
     "test:browser": "playwright test",
+    "test:unit": "vitest run tests/unit",
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
     "helmet": "^8.1.0",
+    "nodemailer": "^10.6.5",
     "pg": "^8.16.0",
     "zod": "^4.6.7"
   },
@@ -31,6 +33,7 @@
     "react": "^19",
     "react-dom": "^19",
     "typescript": "^5.9",
-    "vite": "^7"
+    "vite": "^7",
+    "vitest": "^5.1.2"
   }
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "Relay REST API",
     "version": "2.0.0",
-    "description": "Authenticated REST API. Relay accounts use a first-party session cookie. Mutations require a matching Origin; JSON bodies are limited to 16 KB."
+    "description": "Authenticated REST API. Browser mutations require a matching Origin. Workspace bearer tokens are accepted for tasks and exports. JSON bodies are limited to 16 KB."
   },
   "servers": [
     {
@@ -674,7 +674,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       },
       "post": {
         "summary": "Create task (owner/editor)",
@@ -811,7 +819,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       }
     },
     "/tasks/{id}": {
@@ -967,7 +983,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       },
       "delete": {
         "summary": "Delete task (owner/editor)",
@@ -1111,7 +1135,15 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       }
     },
     "/invites": {
@@ -2044,7 +2076,15 @@
           "404": {
             "description": "Workspace or resource not found"
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       }
     },
     "/tasks/{id}/comments": {
@@ -2083,7 +2123,15 @@
           "404": {
             "description": "Workspace or resource not found"
           }
-        }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
       },
       "post": {
         "summary": "Post a task comment",
@@ -2122,6 +2170,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 2000
+                  },
+                  "mentioned_id": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 }
               }
@@ -2141,6 +2193,394 @@
           "404": {
             "description": "Workspace or resource not found"
           }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/position": {
+      "patch": {
+        "summary": "Reorder a task or move it between columns",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status",
+                  "before"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "backlog",
+                      "progress",
+                      "review",
+                      "done"
+                    ]
+                  },
+                  "before": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        },
+        "security": [
+          {
+            "relaySession": []
+          },
+          {
+            "relayToken": []
+          }
+        ]
+      }
+    },
+    "/labels": {
+      "get": {
+        "summary": "List workspace labels",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      }
+    },
+    "/leave": {
+      "post": {
+        "summary": "Leave a workspace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      }
+    },
+    "/ownership": {
+      "post": {
+        "summary": "Transfer workspace ownership",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "user_id"
+                ],
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      }
+    },
+    "/workspaces/{id}": {
+      "delete": {
+        "summary": "Delete the selected workspace",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      }
+    },
+    "/tokens": {
+      "get": {
+        "summary": "List your workspace tokens",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a workspace token",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
+        }
+      }
+    },
+    "/tokens/{id}": {
+      "delete": {
+        "summary": "Revoke one of your workspace tokens",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          }
         }
       }
     }
@@ -2151,6 +2591,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "relay_session"
+      },
+      "relayToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Workspace-scoped API token"
       }
     },
     "schemas": {
@@ -2207,6 +2652,28 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "checklist": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "done"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       },
@@ -2267,6 +2734,28 @@
               "null"
             ],
             "format": "uuid"
+          },
+          "checklist": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "done"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }

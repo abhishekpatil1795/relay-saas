@@ -51,9 +51,10 @@ Create a PostgreSQL project on Neon’s Free plan. In Render, deploy this reposi
 | Delivery | GitHub Actions with PostgreSQL integration tests, production smoke checks, Docker image delivery, and Render deployment |
 
 Read the [engineering lifecycle](docs/LIFECYCLE.md), [operations guide](docs/OPERATIONS.md), [Codex Evidence Pack](docs/CODEX-EVIDENCE.md), and [OpenAPI contract](public/openapi.json). API documentation is served at `/docs`.
+See [script access](docs/SCRIPTING.md) for workspace-scoped bearer tokens.
 
 ## Scope
 
-This release supports a small-team demo on the free tiers. Render Free can sleep between visits, and Neon Free has compute and storage limits. Account registration and sign-in use an email identifier. Email verification and self-service password reset are outside the current release.
+This release supports a small-team demo on the free tiers. Render Free can sleep between visits, and Neon Free has compute and storage limits. Verification and password recovery require a configured mail sender. The local demo uses unverified email identifiers.
 
 MIT licensed. See [LICENSE](LICENSE).

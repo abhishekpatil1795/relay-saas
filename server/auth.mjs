@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { emailAccessRoutes } from './email-access.mjs';
 
 const derive = promisify(scrypt);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
@@ -53,13 +54,36 @@ export async function getIdentity(db, request) {
   if (!token) return null;
   return query(
     db,
-    "SELECT u.id,u.name,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?",
+    "SELECT u.id,u.name,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND (NOT ? OR u.email_verified_at IS NOT NULL)",
     digest(token),
     Date.now(),
+    Boolean(db.requireVerifiedEmail),
   ).first();
 }
 
-export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
+export async function getApiIdentity(db,request){
+  if(!request.headers.authorization)return getIdentity(db,request);
+  const token=/^Bearer (relay_[a-f0-9]{64})$/.exec(request.headers.authorization)?.[1];
+  if(!token)return null;
+  return query(db,'SELECT u.id,u.name,u.email,k.workspace_id AS token_workspace FROM api_tokens k JOIN users u ON u.id=k.user_id WHERE k.token_hash=? AND k.expires_at>? AND (NOT ? OR u.email_verified_at IS NOT NULL)',digest(token),Date.now(),Boolean(db.requireVerifiedEmail)).first();
+}
+
+export function authRoutes(app, db, { secure, sameOrigin, jsonParser, sendAccessLink, passwordScreen }) {
+  const clearSession=res=>res.set('Set-Cookie',sessionCookie('',0,secure));
+  async function checkPassword(res,password){
+    if(!passwordScreen)return true;
+    try{
+      if(!await passwordScreen(password))return true;
+      res.status(400).json({error:'Choose a different password. This one appears in a known breach.'});
+    }catch{
+      res.status(503).json({error:'Password screening is temporarily unavailable. Try again later.'});
+    }
+    return false;
+  }
+  const queueLink=emailAccessRoutes(app,db,{send:sendAccessLink,sameOrigin,jsonParser,clearSession,checkPassword,async hashPassword(password){
+    const salt=randomBytes(16).toString('hex');
+    return salt+':'+(await derivePassword(password,salt)).toString('hex');
+  }});
   const error = (response, status, message) =>
     response.status(status).json({ error: message });
   app.get("/api/auth/session", async (req, res) =>
@@ -94,6 +118,32 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
       digest(sessionToken(req)),
     ).run();
     res.json({ ok: true });
+  });
+  app.post('/api/auth/delete-account',sameOrigin,jsonParser,async(req,res)=>{
+    const user=await getIdentity(db,req);
+    if(!user)return error(res,401,'Sign in to continue');
+    const parsed=z.object({password:z.string().min(1).max(128)}).strict().safeParse(req.body);
+    if(!parsed.success)return error(res,400,'Enter your password.');
+    const now=Date.now();
+    const key='delete-account:'+user.id+':'+Math.floor(now/900000);
+    const attempts=await query(db,'INSERT INTO rate_limits(key,count,expires_at) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=rate_limits.count+1 RETURNING count',key,now+1800000).first();
+    if(attempts.count>5)return error(res,429,'Try again later.');
+    const row=await query(db,'SELECT password_hash FROM users WHERE id=?',user.id).first();
+    if(!row)return error(res,401,'Sign in to continue');
+    const [salt,hash]=row.password_hash.split(':');
+    if(!timingSafeEqual(await derivePassword(parsed.data.password,salt),Buffer.from(hash,'hex')))return error(res,401,'The password is incorrect.');
+    const deleted=await db.transaction(async tx=>{
+      const current=await query(tx,'SELECT password_hash FROM users WHERE id=? FOR UPDATE',user.id).first();
+      if(current?.password_hash!==row.password_hash)return false;
+      const owner=await query(tx,"SELECT workspace_id FROM members WHERE user_id=? AND role='owner' LIMIT 1",user.id).first();
+      if(owner)return false;
+      await query(tx,'DELETE FROM invites WHERE recipient_email=?',user.email).run();
+      await query(tx,'UPDATE tasks SET assignee_id=NULL,version=version+1,updated_at=? WHERE assignee_id=?',now,user.id).run();
+      await query(tx,'DELETE FROM users WHERE id=?',user.id).run();
+      return true;
+    });
+    if(!deleted)return error(res,409,'Transfer or delete every workspace you own before deleting your account, then try again.');
+    return clearSession(res).json({ok:true});
   });
 
   app.post(
@@ -148,8 +198,9 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
           .json({
             error: "Too many sign-in attempts. Try again in 15 minutes.",
           });
-      let user;
+      let user, verifiedHash;
       if (action === "register") {
+        if(!await checkPassword(res,password))return;
         const salt = randomBytes(16).toString("hex");
         const hash = (await derivePassword(password, salt)).toString("hex");
         user = await query(
@@ -160,6 +211,10 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
           email,
           salt + ":" + hash,
         ).first();
+        if(sendAccessLink){
+          queueLink(user);
+          return res.status(202).json({message:'Check your inbox to finish signing up. If you have an account, sign in or request a password reset.'});
+        }
         if (!user)
           return error(
             res,
@@ -169,7 +224,7 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
       } else {
         const row = await query(
           db,
-          "SELECT id,name,email,password_hash FROM users WHERE email=?",
+          "SELECT id,name,email,password_hash,email_verified_at FROM users WHERE email=?",
           email,
         ).first();
         const [salt, hash] = (row?.password_hash ?? dummy).split(":");
@@ -179,11 +234,14 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
         );
         if (!row || !match)
           return error(res, 401, "Email or password is incorrect.");
+        if(sendAccessLink&&!row.email_verified_at)
+          return error(res,403,'Confirm your email first. Request an email access link to set your password.');
+        verifiedHash=row.password_hash;
         user = { id: row.id, name: row.name, email: row.email };
       }
       const token = randomBytes(32).toString("hex");
       const previous = sessionToken(req);
-      await db.batch([
+      const statements=[
         query(
           db,
           "INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)",
@@ -202,7 +260,16 @@ export function authRoutes(app, db, { secure, sameOrigin, jsonParser }) {
           "DELETE FROM rate_limits WHERE key IN (SELECT key FROM rate_limits WHERE expires_at<? LIMIT 100)",
           now,
         ),
-      ]);
+      ];
+      const issued=await db.transaction(async tx=>{
+        if(verifiedHash){
+          const current=await query(tx,'SELECT password_hash FROM users WHERE id=? FOR UPDATE',user.id).first();
+          if(current?.password_hash!==verifiedHash)return false;
+        }
+        for(const statement of statements)await tx.execute(statement);
+        return true;
+      });
+      if(!issued)return error(res,401,'Email or password is incorrect.');
       return res
         .set("Set-Cookie", sessionCookie(token, 7 * 86400, secure))
         .status(action === "register" ? 201 : 200)

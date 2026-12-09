@@ -3,7 +3,7 @@ import helmet from "helmet";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { authRoutes, getIdentity } from "./auth.mjs";
+import { authRoutes, getApiIdentity } from "./auth.mjs";
 import { handleApi } from "./api.mjs";
 
 export function createApp(
@@ -13,9 +13,12 @@ export function createApp(
     secure = origin.startsWith("https:"),
     trustProxy = false,
     staticFiles = true,
+    sendAccessLink = null,
+    passwordScreen = null,
   },
 ) {
   const app = express();
+  db.requireVerifiedEmail=Boolean(sendAccessLink);
   app.disable("x-powered-by");
   if (trustProxy) app.set("trust proxy", trustProxy === true ? 1 : trustProxy);
   app.use("/api", (req, res, next) => {
@@ -62,6 +65,8 @@ export function createApp(
   authRoutes(app, db, {
     secure,
     sameOrigin,
+    sendAccessLink,
+    passwordScreen,
     jsonParser: express.json({ limit: "16kb" }),
   });
   const healthBuckets = new Map();
@@ -106,7 +111,7 @@ export function createApp(
       options.headers.delete("content-length");
     }
     const identity =
-      target.pathname === "/api/v1/health" ? null : await getIdentity(db, req);
+      target.pathname === "/api/v1/health" ? null : await getApiIdentity(db, req);
     const upstream = await handleApi(
       new Request(target, options),
       db,

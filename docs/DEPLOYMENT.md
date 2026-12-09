@@ -13,6 +13,12 @@ On hosts other than Render, set `APP_ORIGIN` to the canonical public origin and 
 
 For immediate live notifications, set `EVENT_DATABASE_URL` to a direct PostgreSQL connection string. A transaction-pooled connection cannot hold a persistent `LISTEN` session. Relay can also run using the timed fallback without that variable.
 
+To enable email verification and password recovery on Render Free, configure `RESEND_API_KEY` and `MAIL_FROM` with a verified sender. Render Free blocks the common SMTP ports. On another host with SMTP access, set `SMTP_URL` instead of the Resend key. Enabling either transport requires existing accounts to confirm their email before using the app again. The local demo accepts email identifiers without sending mail.
+
+Set `PASSWORD_BREACH_SCREEN=true` to reject known compromised passwords during signup and reset. The service sends only the first five characters of the password hash to the Pwned Passwords range API. An unavailable lookup blocks password changes and leaves normal sign-in available.
+
+To forward new events from one workspace to Discord, set `DISCORD_WORKSPACE_ID` and `DISCORD_WEBHOOK_URL`. Choose a channel whose membership is allowed to see task titles and activity. The first pass starts at the current end of the feed and avoids backfilling history. Delivery retries after failures and can occasionally deliver a duplicate. Store the webhook and SMTP credentials as private runtime environment variables.
+
 - Open the Render URL in a normal external browser. The landing page and API docs are public, and workspace data requires an app account.
 - Open `/api/v1/health` and confirm PostgreSQL reports connected.
 - Register a temporary test user, create a project, add a task, refresh, and verify it persists.

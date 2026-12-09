@@ -104,6 +104,41 @@ test('standalone HTTP application with PostgreSQL',async(t)=>{
     assert.match(csv.headers.get('content-type'),/text\/csv/);
     assert.match(await csv.text(),/Review launch/);
   });
+  await t.test('workspace tokens work without an Origin and can be revoked',async()=>{
+    const q='?workspace='+workspace;
+    const created=await call('v1/tokens'+q,'POST',{label:'Release script'},owner);
+    assert.equal(created.status,201);
+    const headers={Authorization:'Bearer '+created.data.token,'Content-Type':'application/json'};
+    assert.equal((await fetch(host+'/api/v1/tasks'+q,{headers})).status,200);
+    assert.equal((await fetch(host+'/api/v1/workspaces',{headers})).status,403);
+    assert.equal((await fetch(host+'/api/v1/tasks'+q,{method:'POST',headers,body:JSON.stringify({title:'Created by script'})})).status,201);
+    assert.equal((await call('v1/tokens/'+created.data.id+q,'DELETE',undefined,owner)).status,200);
+    assert.equal((await fetch(host+'/api/v1/tasks'+q,{headers})).status,401);
+  });
+  await t.test('checklists and within-column ordering are persisted',async()=>{
+    const q='?workspace='+workspace;
+    const a=await call('v1/tasks'+q,'POST',{title:'Ordering first',label:'Handoff',checklist:[{text:'Collect notes',done:false}]},owner);
+    const b=await call('v1/tasks'+q,'POST',{title:'Ordering second'},owner);
+    assert.equal(a.status,201);
+    assert.equal(b.status,201);
+    assert.equal((await call('v1/tasks/'+b.data.id+'/position'+q,'PATCH',{status:'backlog',before:a.data.id},owner,{'If-Match':'1'})).status,200);
+    const tasks=(await call('v1/state'+q,'GET',undefined,owner)).data.tasks;
+    assert.ok(tasks.findIndex(t=>t.id===b.data.id)<tasks.findIndex(t=>t.id===a.data.id));
+    assert.deepEqual(tasks.find(t=>t.id===a.data.id).checklist,[{text:'Collect notes',done:false}]);
+    assert.ok((await call('v1/labels'+q,'GET',undefined,owner)).data.labels.includes('Handoff'));
+  });
+  await t.test('ownership transfer keeps one owner and allows the former owner to leave',async()=>{
+    const other=(await call('v1/workspaces','POST',{name:'Transfer test',starter:true},owner)).data.id;
+    const q='?workspace='+other;
+    const invite=await call('v1/invites'+q,'POST',{role:'viewer',email:'viewer@example.test'},owner);
+    assert.equal((await call('v1/join','POST',{token:invite.data.token},viewer)).status,200);
+    const recipient=(await call('v1/state'+q,'GET',undefined,owner)).data.members.find(m=>m.role==='viewer');
+    assert.equal((await call('v1/leave'+q,'POST',undefined,owner)).status,409);
+    assert.equal((await call('v1/ownership'+q,'POST',{user_id:recipient.id},owner)).status,200);
+    assert.equal((await call('v1/state'+q,'GET',undefined,viewer)).data.role,'owner');
+    assert.equal((await call('v1/leave'+q,'POST',undefined,owner)).status,200);
+    assert.equal((await call('v1/workspaces/'+other+q,'DELETE',undefined,viewer)).status,200);
+  });
   await t.test('live events, monitoring and server-side logout',async()=>{
     const q='?workspace='+workspace;
     const response=await fetch(host+'/api/v1/events'+q,{headers:{Cookie:owner}});
@@ -129,4 +164,40 @@ test('standalone HTTP application with PostgreSQL',async(t)=>{
     assert.match(response.response.headers.get('x-request-id'),/^[a-f0-9-]{36}$/);
     assert.equal((await call('auth/login','POST',login)).status,200);
   });
+});
+
+test('email links are single-use and a reset revokes existing sessions',async(t)=>{
+  const pool=openLocalDatabase();
+  await migrate(pool);
+  const outbox=[];
+  const origin='http://127.0.0.1';
+  const server=createApp(database(pool),{origin,staticFiles:false,sendAccessLink:async mail=>{outbox.push(mail)}}).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await pool.end()});
+  const url=origin+':'+server.address().port+'/api/auth/';
+  const post=(path,payload,cookie)=>fetch(url+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(payload)});
+  async function readMail(){
+    for(let i=0;i<100;i++){
+      if(outbox.length)return outbox.shift();
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+    assert.fail('Expected access email');
+  }
+  const email='mail-flow@example.test';
+  const original='initial-email-flow-password';
+  const updated='newly-chosen-email-flow-password';
+  assert.equal((await post('register',{email,name:'Mail Flow',password:original})).status,202);
+  assert.equal((await post('register',{email,name:'Duplicate',password:original})).status,202);
+  assert.equal((await post('login',{email,password:original})).status,403);
+  const {token}=await readMail();
+  assert.equal((await post('confirm-access',{token,password:updated})).status,200);
+  assert.equal((await post('confirm-access',{token,password:updated})).status,400);
+  const signedIn=await post('login',{email,password:updated});
+  assert.equal(signedIn.status,200);
+  const cookie=signedIn.headers.get('set-cookie').split(';')[0];
+  assert.equal((await post('request-access',{email:'missing-account@example.test'})).status,202);
+  assert.equal((await post('request-access',{email})).status,202);
+  const reset=await readMail();
+  assert.equal((await post('confirm-access',{token:reset.token,password:original})).status,200);
+  assert.equal((await (await fetch(url+'session',{headers:{Cookie:cookie}})).json()).user,null);
 });
