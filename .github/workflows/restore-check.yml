@@ -20,7 +20,7 @@ jobs:
         run: |
           docker run -d --name relay-restore -p 5432:5432 -e POSTGRES_PASSWORD=relay -e POSTGRES_DB=relay postgres:17-alpine
           for attempt in {1..20}; do
-            if docker exec relay-restore pg_isready -U postgres; then exit 0; fi
+            if docker exec relay-restore pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
             sleep 1
           done
           exit 1

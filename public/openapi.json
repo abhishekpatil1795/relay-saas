@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Relay REST API",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Authenticated REST API. Browser mutations require a matching Origin. Workspace bearer tokens are accepted for tasks and exports. JSON bodies are limited to 16 KB."
   },
   "servers": [
