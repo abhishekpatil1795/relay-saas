@@ -1,0 +1,30 @@
+import { expect,test } from '@playwright/test';
+
+test('a task change arrives in another tab and can be acknowledged across reloads',async({page,context})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Get started',exact:true}).click();
+  await page.locator('input[name="name"]').fill('Relay Reviewer');
+  await page.getByLabel('Email').fill('browser-reviewer@example.test');
+  await page.getByLabel('Password').fill('a-long-browser-test-password');
+  await page.getByRole('button',{name:'Create account'}).click();
+  await page.getByRole('button',{name:'Create a project'}).click();
+  await page.getByRole('dialog').getByRole('button',{name:'Create project',exact:true}).click();
+  const brief=page.getByRole('region',{name:'Handoff brief'});
+  await expect(brief).toContainText('created the workspace');
+  await brief.getByRole('button',{name:'Mark reviewed'}).click();
+  await expect(brief).toContainText('caught up');
+  const second=await context.newPage();
+  await second.goto('/');
+  await expect(second.getByRole('region',{name:'Handoff brief'})).toContainText('caught up');
+  await page.getByRole('button',{name:'New task',exact:true}).click();
+  await page.getByLabel('Task title').fill('Confirm the release handoff');
+  await page.getByLabel('Assignee').selectOption({label:'Relay Reviewer'});
+  await page.getByRole('button',{name:'Save task'}).click();
+  const secondBrief=second.getByRole('region',{name:'Handoff brief'});
+  await expect(secondBrief).toContainText('Confirm the release handoff',{timeout:10000});
+  await secondBrief.getByRole('button',{name:'Mark reviewed'}).click();
+  await second.reload();
+  await expect(secondBrief).toContainText('caught up');
+  await second.getByLabel('Task scope').selectOption('mine');
+  await expect(second.getByRole('heading',{name:'Confirm the release handoff'})).toBeVisible();
+});

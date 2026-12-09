@@ -5,4 +5,7 @@ dist/
 !.env.example
 *.log
 coverage/
+.relay-demo/
+playwright-report/
+test-results/
 .DS_Store
