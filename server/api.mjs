@@ -100,7 +100,7 @@ async function member(db, w, u, write = false) {
   if (write && m.role === "viewer") fail(403, "Editor access required");
   return m;
 }
-export async function handleApi(req, db, user) {
+export async function handleApi(req, db, user, resolveIdentity) {
   const start = Date.now(),
     url = new URL(req.url),
     path = url.pathname
@@ -801,6 +801,11 @@ export async function handleApi(req, db, user) {
             polling = true;
             clearTimeout(timer);
             try {
+              const currentIdentity = await resolveIdentity();
+              if (currentIdentity?.id !== user.id) {
+                end();
+                return;
+              }
               await member(db, w, user);
               const rows = await stmt(
                 db,

@@ -1,15 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Activity, ArrowDownRight, ArrowRight, BarChart3, Check, Circle, Columns3, Command, Layers3, Radio, ShieldCheck } from 'lucide-react';
+import { Check, Columns3, Radio, ShieldCheck } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 import Workspace from './workspace';
 import './style.css';
+import './relay-refresh.css';
 
 export type User = { id: string; name: string; email: string };
 type Mode = 'login' | 'register' | 'request-access' | 'confirm-access';
-const artColumns = [
-  { name: 'Planned', count: '02', color: 'gray', cards: [['Strategy','Define launch goals','LP'], ['Research','Review customer feedback','MS']] },
-  { name: 'In progress', count: '02', color: 'amber', cards: [['Design','Build the launch page','AK'], ['Product','Write onboarding copy','JT']] },
-  { name: 'In review', count: '01', color: 'green', cards: [['Engineering','Check release readiness','TS']] },
+const sampleChanges = [
+  ['Build the onboarding flow', 'Moved to review'],
+  ['Review the design system', 'Assigned to you'],
+  ['Write the first release notes', 'Comment added'],
 ];
 const features = [
   { icon: Columns3, title: 'One board for the whole team', copy: 'Give each task a clear status, priority, and deadline. Switch between board and list when you need a different view.' },
@@ -21,20 +22,16 @@ function Brand() {
   return <a className="wordmark" href="/" aria-label="Relay home"><img src="/relay.svg" alt="" width="34" height="34"/>Relay<span>.</span></a>;
 }
 
-function BoardPreview() {
-  return <div className="preview" aria-label="Sample Relay board showing planned, in progress, and in review tasks">
-    <div className="preview-top"><span><i/><i/><i/></span><span>PROJECT / PRODUCT LAUNCH</span><span className="preview-live">● LIVE</span></div>
-    <div className="preview-main">
-      <div className="preview-title"><div><small>WORKSPACE OVERVIEW</small><strong>Product launch</strong></div><span className="preview-chip">Board view</span></div>
-      <div className="preview-columns">{artColumns.map(column=><div className="preview-column" key={column.name}>
-        <div className="preview-lane"><i className={column.color}/>{column.name}<small>{column.count}</small></div>
-        {column.cards.map(([label,title,initials])=><div className="preview-task" key={title}>
-          <span>{label}</span><strong>{title}</strong><div><span>•••</span><i>{initials}</i></div>
-        </div>)}
-      </div>)}</div>
-      <div className="preview-foot"><Activity size={13}/> 5 tasks on this board</div>
-    </div>
-  </div>;
+function HandoffPreview() {
+  return <figure className="handoff-sample">
+    <figcaption>Sample workspace / Product launch</figcaption>
+    <h2>Handoff brief</h2>
+    <p>Changes since your last review</p>
+    <ul>
+      {sampleChanges.map(([task, change]) => <li key={task}><strong>{task}</strong><span>{change}</span></li>)}
+    </ul>
+    <div className="sample-footer"><Check size={18} aria-hidden="true"/> Review your updates at your own pace</div>
+  </figure>;
 }
 
 function Landing({mode,onOpen,onClose,onAuth}:{mode:Mode|null; onOpen:(mode:Mode)=>void;onClose:()=>void;onAuth:(user:User|null)=>void}) {
@@ -69,15 +66,15 @@ function Landing({mode,onOpen,onClose,onAuth}:{mode:Mode|null; onOpen:(mode:Mode
   }
 
   return <div className="landing">
-    <header className="landing-nav"><Brand/><nav aria-label="Main navigation"><a href="#features">Features</a><a href="/docs">API docs</a></nav><div><button className="landing-link" onClick={()=>onOpen('login')}>Sign in</button><button className="cta compact" onClick={()=>onOpen('register')}>Get started <ArrowRight size={15}/></button></div></header>
-    <main>
+    <a className="skip-link" href="#landing-main">Skip to content</a>
+    <header className="landing-nav"><Brand/><nav aria-label="Main navigation"><a href="#features">Features</a><a href="/docs">API docs</a></nav><div><button className="landing-link" onClick={()=>onOpen('login')}>Sign in</button><button className="cta compact" onClick={()=>onOpen('register')}>Get started</button></div></header>
+    <main id="landing-main">
       <section className="hero"><div className="hero-inner"><div className="hero-content">
-        <span className="hero-kicker"><span/> PROJECT MANAGEMENT FOR SMALL TEAMS</span>
-        <h1>One place to<br/>move work<br/><em>forward.</em></h1>
-        <p>Plan projects, track tasks, and see what changed. Relay keeps the team on the same page from first draft to launch.</p>
-        <div className="hero-actions"><button className="cta" onClick={()=>onOpen('register')}>Create a workspace <ArrowRight size={18}/></button><a href="#features">See what’s inside <ArrowDownRight size={17}/></a></div>
-      </div><div className="hero-art"><div className="art-orbit orbit-outer"/><div className="art-orbit orbit-inner"/><div className="art-mark"><Command size={21}/></div><BoardPreview/><span className="art-caption">A SAMPLE PROJECT BOARD</span></div></div></section>
-      <section className="features" id="features"><div className="feature-top"><span className="section-kicker"><span/> INSIDE RELAY</span><h2>From the first task<br/>to the final handoff.</h2></div><div className="feature-grid">{features.map(({icon:Icon,title,copy})=><article key={title}><span className="feature-icon"><Icon size={23}/></span><h3>{title}</h3><p>{copy}</p></article>)}</div></section>
+        <h1>Pick up where work left off.</h1>
+        <p>See what changed and what needs your attention.</p>
+        <div className="hero-actions"><button className="cta" onClick={()=>onOpen('register')}>Create a workspace</button><a href="#features">See how it works</a></div>
+      </div><HandoffPreview/></div></section>
+      <section className="features" id="features"><div className="feature-top"><h2>From first task to final handoff</h2></div><div className="feature-grid">{features.map(({icon:Icon,title,copy})=><article key={title}><h3><Icon size={21} aria-hidden="true"/>{title}</h3><p>{copy}</p></article>)}</div></section>
     </main>
     <footer className="landing-footer"><Brand/><span>Project planning, task tracking, and team updates.</span><a href="/docs">API documentation</a></footer>
     {mode&&<dialog id="auth-dialog" aria-labelledby="auth-title" onCancel={onClose}>
@@ -91,7 +88,7 @@ function Landing({mode,onOpen,onClose,onAuth}:{mode:Mode|null; onOpen:(mode:Mode
         {mode!=='confirm-access'&&<label>Email<input name="email" type="email" required maxLength={254} autoComplete="username"/></label>}
         {mode!=='request-access'&&<label>Password<input name="password" type="password" required minLength={mode==='login'?1:12} maxLength={128} autoComplete={mode==='login'?'current-password':'new-password'}/></label>}
         {mode==='register'&&<small>Use at least 12 characters.</small>}
-        <button className="primary auth-submit" disabled={busy}>{busy?'Working…':mode==='register'?'Create account':mode==='request-access'?'Email me a link':mode==='confirm-access'?'Set password':'Sign in'} <ArrowRight size={16}/></button>
+        <button className="primary auth-submit" disabled={busy} aria-busy={busy}>{busy?'Working…':mode==='register'?'Create account':mode==='request-access'?'Email me a link':mode==='confirm-access'?'Set password':'Sign in'}</button>
       </form>
       {mode==='login'&&emailAccess&&<p className="auth-switch"><button onClick={()=>onOpen('request-access')}>Forgot your password or need to confirm your email?</button></p>}
       <p className="auth-switch"><button onClick={()=>onOpen(mode==='login'?'register':'login')}>{mode==='login'?'Create an account':'Back to sign in'}</button></p>

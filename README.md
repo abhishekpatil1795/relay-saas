@@ -54,7 +54,7 @@ Create a PostgreSQL project on Neon’s Free plan. In Render, deploy this reposi
 | Monitoring | Readiness endpoint, request counts, server errors, p95 handler latency |
 | Delivery | GitHub Actions with PostgreSQL integration tests, production smoke checks, Docker image delivery, and Render deployment |
 
-Read the [engineering lifecycle](docs/LIFECYCLE.md), [operations guide](docs/OPERATIONS.md), [Codex Evidence Pack](docs/CODEX-EVIDENCE.md), and [OpenAPI contract](public/openapi.json). API documentation is served at `/docs`.
+Read the [engineering lifecycle](docs/LIFECYCLE.md), [operations guide](docs/OPERATIONS.md), [engineering evidence](docs/ENGINEERING-EVIDENCE.md), and [OpenAPI contract](public/openapi.json). API documentation is served at `/docs`.
 See [script access](docs/SCRIPTING.md) for workspace-scoped bearer tokens.
 
 ## Scope

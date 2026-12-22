@@ -147,14 +147,16 @@ test('standalone HTTP application with PostgreSQL',async(t)=>{
     assert.match(new TextDecoder().decode((await reader.read()).value),/event: update/);
     await reader.cancel();
     const firstEvent=(await call('v1/state'+q,'GET',undefined,owner)).data.events.at(-1).id;
-    const resumed=await fetch(host+'/api/v1/events'+q,{headers:{Cookie:owner,'Last-Event-ID':String(firstEvent)}});
+    const resumed=await fetch(host+'/api/v1/events'+q,{headers:{Cookie:owner,'Last-Event-ID':String(firstEvent)},signal:AbortSignal.timeout(8000)});
     const resumeReader=resumed.body.getReader();
     const replay=new TextDecoder().decode((await resumeReader.read()).value);
     assert.ok(Number(replay.match(/id: (\d+)/)?.[1])>firstEvent);
-    await resumeReader.cancel();
     assert.ok((await call('v1/monitoring'+q,'GET',undefined,owner)).data.requests>0);
     assert.equal((await call('auth/logout','POST',{},owner)).status,200);
     assert.equal((await call('v1/workspaces','GET',undefined,owner)).status,401);
+    while (!(await resumeReader.read()).done) {
+      // Drain bytes already queued before logout and wait for the server to close.
+    }
   });
   await t.test('sign-in attempts have a scoped limit and responses carry request IDs',async()=>{
     const credentials={email:'rate-limit@example.test',password:'invalid-password'};

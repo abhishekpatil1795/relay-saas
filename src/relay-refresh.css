@@ -1,0 +1,110 @@
+/* Hallmark · v2.0.0 · genre: modern-minimal · built: the project · redesign: polish · signature: sample handoff brief */
+/* Critique: the sample handoff is now the hero’s focus, replacing the decorative browser frame. */
+
+:root {
+  --relay-paper: #f5f5eb;
+  --relay-surface: #fbfbf4;
+  --relay-forest: #172c21;
+  --relay-forest-muted: #3f5848;
+  --relay-rule: #c6d3bf;
+  --relay-focus: #38734b;
+  --relay-focus-inverse: #d9f67d;
+  --relay-sample: #e5eed6;
+  --relay-display: Georgia, "Times New Roman", serif;
+  --relay-gutter: clamp(1.25rem, 5vw, 4.5rem);
+  --relay-container: 78rem;
+}
+
+html, body { overflow-x: clip; }
+h1, h2 { min-width: 0; overflow-wrap: break-word; }
+dialog { width: min(30rem, calc(100% - 2rem)); }
+:where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--relay-focus);
+  outline-offset: 3px;
+}
+.sidebar :focus-visible { outline-color: var(--relay-focus-inverse); }
+
+.landing { background: var(--relay-paper); color: var(--relay-forest); }
+.landing-nav {
+  height: auto;
+  min-height: 4.5rem;
+  padding-inline: var(--relay-gutter);
+  color: var(--relay-forest);
+  background: var(--relay-paper);
+  border-bottom: 1px solid var(--relay-rule);
+}
+.landing-nav, .landing-footer {
+  max-width: var(--relay-container);
+  margin-inline: auto;
+}
+.landing-link { color: inherit; min-height: 44px; }
+.landing-nav > nav a { color: var(--relay-forest-muted); }
+.landing-nav > nav a:hover { color: var(--relay-forest); text-decoration: underline; }
+.landing .cta { min-height: 44px; }
+.landing .cta:active { transform: translateY(1px); }
+.hero {
+  background: var(--relay-paper);
+  color: var(--relay-forest);
+  padding: clamp(3rem, 8vw, 7rem) var(--relay-gutter);
+}
+.hero-inner {
+  max-width: calc(var(--relay-container) - 2 * var(--relay-gutter));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 7vw, 7rem);
+}
+.hero h1 {
+  margin: 0;
+  font-family: var(--relay-display);
+  font-size: clamp(3rem, 6.4vw, 6rem);
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: .98;
+  text-wrap: balance;
+}
+.hero-content p {
+  color: var(--relay-forest-muted);
+  margin-top: 1.25rem;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+.hero-actions { flex-wrap: wrap; }
+.hero-actions a { color: var(--relay-forest); text-decoration: underline; text-underline-offset: .25em; }
+.handoff-sample {
+  margin: 0;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--relay-sample);
+  border-radius: 1rem;
+}
+.handoff-sample figcaption, .handoff-sample p, .handoff-sample li span,
+.sample-footer { color: var(--relay-forest-muted); font-size: .875rem; }
+.handoff-sample h2 { margin-block: 1rem .375rem; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: -.035em; }
+.handoff-sample ul { padding: 0; margin: 1.5rem 0 1rem; list-style: none; }
+.handoff-sample li { display: grid; gap: .3rem; border-top: 1px solid var(--relay-rule); padding: .85rem 0; }
+.handoff-sample li strong { font-weight: 650; }
+.sample-footer { display: flex; align-items: center; gap: .5rem; }
+.features { padding-inline: var(--relay-gutter); }
+.feature-grid { max-width: var(--relay-container); margin-inline: auto; }
+.feature-grid h3 { display: flex; align-items: flex-start; gap: .65rem; }
+.feature-grid h3 svg { color: var(--relay-forest-muted); }
+.skip-link { position: absolute; inset: .5rem auto auto .5rem; transform: translateY(-160%); padding: .75rem; background: var(--relay-surface); z-index: 20; }
+.skip-link:focus-visible { transform: none; }
+
+.toolbar-end, .view-toggle { flex-wrap: wrap; }
+.content { overflow-wrap: anywhere; }
+.handoff-panel { background: var(--relay-sample); border-color: var(--relay-rule); }
+.nav-label { text-transform: none; letter-spacing: normal; font-size: .75rem; }
+.filter select { min-height: 36px; }
+@media (max-width: 760px) {
+  .hero-inner { grid-template-columns: minmax(0, 1fr); }
+  .hero h1 { max-width: 12ch; }
+  .board-toolbar { align-items: flex-start; flex-wrap: wrap; }
+  .board-section > .section-heading { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .landing-nav { gap: .5rem; }
+  .landing-nav > div { gap: .25rem; }
+  .activity-row time { flex-basis: 100%; }
+  .activity-row { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing *, .landing *::before, .landing *::after { animation: none; transition: none; scroll-behavior: auto; }
+}

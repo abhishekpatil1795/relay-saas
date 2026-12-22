@@ -1,4 +1,4 @@
-# Codex Evidence Pack
+# Engineering Evidence
 
 This record maps Relay to observable evidence a reviewer can run or inspect. See the [problem and alternatives](UNDERSTAND.md). Add the entrant's firsthand example and workshop date before submission.
 
@@ -58,7 +58,7 @@ Reviewed the supplied findings and addressed partial updates, rate-limit scope, 
 
 The contest-readiness iteration used `gpt-6.2-sol`. The session does not expose the selected reasoning-effort setting. Historical model and effort settings have not been reconstructed. Use the workshop template and actual session records to fill those fields. The draft below records where effort was spent, independently of the configured setting.
 
-| Stages | Scope of Codex work |
+| Stages | Scope of engineering work |
 | --- | --- |
 | Understand and Plan | Interpreted the review and analyzed a bounded, persistent personal cursor against alternatives. |
 | Build and Test | Integrated the database, REST contract, and UI, then verified preservation of fields and authorization boundaries through HTTP tests. |

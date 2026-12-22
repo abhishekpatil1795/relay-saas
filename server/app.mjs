@@ -110,12 +110,14 @@ export function createApp(
       options.body = JSON.stringify(req.body);
       options.headers.delete("content-length");
     }
+    const resolveIdentity = () => getApiIdentity(db, req);
     const identity =
-      target.pathname === "/api/v1/health" ? null : await getApiIdentity(db, req);
+      target.pathname === "/api/v1/health" ? null : await resolveIdentity();
     const upstream = await handleApi(
       new Request(target, options),
       db,
       identity,
+      resolveIdentity,
     );
     res.status(upstream.status);
     for (const [key, value] of upstream.headers) res.set(key, value);
